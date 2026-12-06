@@ -4,8 +4,7 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
 using OrchardCore.Users.Models;
-using OrchardCoreContrib.Users.Extensions;
-using OrchardCoreContrib.Users.ViewModels;
+using OrchardCore.Users.ViewModels;
 
 namespace OrchardCoreContrib.Users.Drivers;
 
@@ -28,10 +27,7 @@ public class ImpersonationDisplayDriver(
             return null;
         }
 
-        return Initialize<AdminUserImpersonateViewModel>("ImpersonationButton", model =>
-        {
-            model.User = user;
-            model.IsImpersonating = _httpContext.User.IsImpersonating();
-        }).Location(OrchardCoreContribConstants.DisplayType.SummaryAdmin, "Actions:2");
+        return Initialize<SummaryAdminUserViewModel>("ImpersonationButton", model => model.User = user)
+            .Location(OrchardCoreContribConstants.DisplayType.SummaryAdmin, "Actions:2");
     }
 }
