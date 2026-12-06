@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -7,6 +8,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.Modules;
 using OrchardCore.Users;
+using OrchardCoreContrib.Users.Extensions;
 using System.Security.Claims;
 
 namespace OrchardCoreContrib.Users.Controllers;
@@ -24,49 +26,93 @@ public class ImpersonationController(
 
     public async Task<IActionResult> ImpersonateUser(string userId)
     {
+        if(string.IsNullOrEmpty(userId))
+        {
+            return BadRequest();
+        }
+
         if (!await authorizationService.AuthorizeAsync(User, UsersPermissions.ManageImpersonationSettings))
         {
             return Forbid();
         }
 
-        var currentUserId = HttpContext.User.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value;
-        var impersonatedUser = await userManager.FindByIdAsync(userId);
-        var impersonatedUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonatedUser);
+        var currentUserId = userManager.GetUserId(User); 
+        if (currentUserId is null )
+        {
+            return BadRequest();
+        }
 
-        impersonatedUserPrincipal.Identities.First().AddClaim(new Claim(ClaimTypesExtended.ImpersonatorNameIdentifier, currentUserId));
-        impersonatedUserPrincipal.Identities.First().AddClaim(new Claim(ClaimTypesExtended.IsImpersonating, "true"));
-
-        await signInManager.SignOutAsync();
-        await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme, impersonatedUserPrincipal);
-
-        logger.LogInformation(1, "User '{0}' logged as '{1}'.", User.Identity.Name, impersonatedUser.UserName);
-
-        return Redirect($"~/{_adminOptions.AdminUrlPrefix}");
-    }
-
-    public async Task<IActionResult> EndImpersonatation()
-    {
-        var isImpersonatingClaim = HttpContext.User.FindFirst(ClaimTypesExtended.IsImpersonating);
-        if (isImpersonatingClaim == null || isImpersonatingClaim?.Value != "true")
+        if(currentUserId == userId || User.IsImpersonating())
         {
             return Forbid();
         }
 
-        var impersonatorUserId = HttpContext.User.Claims.First(c => c.Type == ClaimTypesExtended.ImpersonatorNameIdentifier).Value;
+        var impersonatedUser = await userManager.FindByIdAsync(userId);
+        if (impersonatedUser is null)
+        {
+            return NotFound();
+        }
 
-        var impersonatedUserId = HttpContext.User.Claims.First(c => c.Type == ClaimTypes.NameIdentifier).Value;
-        var impersonatedUser = await userManager.FindByIdAsync(impersonatedUserId);
         var impersonatedUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonatedUser);
+        if (impersonatedUserPrincipal.Identity is not ClaimsIdentity impersonatedUserIdentity)
+        {
+            return StatusCode(StatusCodes.Status500InternalServerError);
+        }
 
+        AddImpersonationClaims(impersonatedUserIdentity, currentUserId);
+
+        await SignInAsync(impersonatedUserPrincipal);
+
+        logger.LogInformation(1, "User '{0}' logged as '{1}'.", User.Identity.Name, impersonatedUser.UserName);
+
+        return RedirectToAdmin();
+    }
+
+    public async Task<IActionResult> EndImpersonatation()
+    {
+        if (!User.IsImpersonating())
+        {
+            return Forbid();
+        }
+
+        var impersonatorUserId = User.GetImpersonatorId();
+        if(string.IsNullOrEmpty(impersonatorUserId))
+        {
+            await signInManager.SignOutAsync();
+            return Unauthorized();
+        }
+
+        var impersonatorUser = await userManager.FindByIdAsync(impersonatorUserId);
+        if (impersonatorUser is null)
+        {
+            await signInManager.SignOutAsync();
+            return Unauthorized();
+        }
+
+        var impersonatorUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonatorUser);
+
+        await SignInAsync(impersonatorUserPrincipal);
+
+        logger.LogInformation(1, "Switched back to the '{0}' user.", impersonatorUser.UserName);
+
+        return RedirectToAdmin();
+    }
+
+    private static void AddImpersonationClaims(ClaimsIdentity identity,string impersonatorUserId)
+    {
+        identity.AddClaim(new Claim(ClaimTypesExtended.ImpersonatorNameIdentifier, impersonatorUserId));
+
+        identity.AddClaim(new Claim( ClaimTypesExtended.IsImpersonating, bool.TrueString));           
+    }
+
+    private async Task SignInAsync(ClaimsPrincipal principal)
+    {
         await signInManager.SignOutAsync();
 
-        var impersonaterUser = await userManager.FindByIdAsync(impersonatorUserId);
-        var impersonaterUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonaterUser);
-
-        await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme, impersonaterUserPrincipal);
-
-        logger.LogInformation(1, "Swicthed back to the '{0}' user.", impersonaterUser.UserName);
-
-        return Redirect($"~/{_adminOptions.AdminUrlPrefix}");
+        await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme,principal);       
     }
+
+    private RedirectResult RedirectToAdmin()
+        => Redirect($"~/{_adminOptions.AdminUrlPrefix}");
+
 }
