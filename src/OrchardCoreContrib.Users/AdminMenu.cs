@@ -28,7 +28,7 @@ public class AdminMenu(
     {
         var isImpersonatingClaim = _httpContext.User.FindFirst(ClaimTypesExtended.IsImpersonating);
         
-        if (isImpersonatingClaim?.Value == "true")
+        if (isImpersonatingClaim?.Value == bool.TrueString)
         {
             builder
                 .Add(S["Security"], NavigationConstants.AdminMenuSecurityPosition, security => security
