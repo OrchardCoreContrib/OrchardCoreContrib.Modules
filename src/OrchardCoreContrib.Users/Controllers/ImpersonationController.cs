@@ -31,41 +31,33 @@ public class ImpersonationController(
             return BadRequest();
         }
 
-        if (!await authorizationService.AuthorizeAsync(User, UsersPermissions.ManageImpersonationSettings))
-        {
-            return Forbid();
-        }
-
-        var currentUserId = userManager.GetUserId(User); 
-        if (currentUserId is null )
-        {
-            return BadRequest();
-        }
-
-        if(currentUserId == userId || User.IsImpersonating())
-        {
-            return Forbid();
-        }
-
         var impersonatedUser = await userManager.FindByIdAsync(userId);
         if (impersonatedUser is null)
         {
             return NotFound();
         }
 
-        var impersonatedUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonatedUser);
-        if (impersonatedUserPrincipal.Identity is not ClaimsIdentity impersonatedUserIdentity)
+        if (!await authorizationService.AuthorizeAsync(User, UsersPermissions.ManageImpersonationSettings))
         {
-            return StatusCode(StatusCodes.Status500InternalServerError);
+            return Forbid();
         }
 
-        AddImpersonationClaims(impersonatedUserIdentity, currentUserId);
+        var currentUserId = userManager.GetUserId(User); 
+
+        if(currentUserId == userId || User.IsImpersonating())
+        {
+            return Forbid();
+        }
+
+        var impersonatedUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonatedUser);
+
+        AddImpersonationClaims(impersonatedUserPrincipal.Identity as ClaimsIdentity, currentUserId);
 
         await SignInAsync(impersonatedUserPrincipal);
 
         logger.LogInformation(1, "User '{0}' logged as '{1}'.", User.Identity.Name, impersonatedUser.UserName);
 
-        return RedirectToAdmin();
+        return Redirect($"~/{_adminOptions.AdminUrlPrefix}");
     }
 
     public async Task<IActionResult> EndImpersonatation()
@@ -95,7 +87,7 @@ public class ImpersonationController(
 
         logger.LogInformation(1, "Switched back to the '{0}' user.", impersonatorUser.UserName);
 
-        return RedirectToAdmin();
+        return Redirect($"~/{_adminOptions.AdminUrlPrefix}");
     }
 
     private static void AddImpersonationClaims(ClaimsIdentity identity,string impersonatorUserId)
@@ -111,8 +103,4 @@ public class ImpersonationController(
 
         await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme,principal);       
     }
-
-    private RedirectResult RedirectToAdmin()
-        => Redirect($"~/{_adminOptions.AdminUrlPrefix}");
-
 }
