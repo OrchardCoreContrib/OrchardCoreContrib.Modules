@@ -1,13 +1,14 @@
 ﻿@using OrchardCore.Modules
 @using OrchardCore.Users.Models
-@using OrchardCoreContrib.Users.ViewModels
-@model AdminUserImpersonateViewModel
+@using OrchardCore.Users.ViewModels
+@using OrchardCoreContrib.Users.Extensions
+@model SummaryAdminUserViewModel
 @attribute [Feature("OrchardCoreContrib.Users.Impersonation")]
 @{
     var user = Model.User as User;
 }
 
-@if(!Model.IsImpersonating)
+@if (!User.IsImpersonating())
 {
    <a asp-area="OrchardCoreContrib.Users" asp-controller="Impersonation" asp-action="ImpersonateUser" asp-route-userId="@user.UserId" class="btn btn-success btn-sm ">@T["Impersonate"]</a>
 }
