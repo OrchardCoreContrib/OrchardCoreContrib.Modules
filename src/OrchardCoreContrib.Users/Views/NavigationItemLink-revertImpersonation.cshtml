@@ -1,0 +1,18 @@
+@{
+    Model.Metadata.Alternates.Clear();
+    Model.Metadata.Type = "NavigationItemText";
+
+    if (Model.Id != null)
+    {
+        Model.Metadata.Alternates.Add("NavigationItemText_Id__" + Model.Id);
+    }
+
+    TagBuilder tag = Tag(Model, "button");
+
+    tag.AddCssClass("item-label");
+
+    tag.InnerHtml.AppendHtml(await DisplayAsync(Model));
+}
+<form method="post" asp-area="OrchardCoreContrib.Users" asp-controller="Impersonation" asp-action="Revert">
+    @tag
+</form>

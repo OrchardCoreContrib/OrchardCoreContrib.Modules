@@ -33,9 +33,9 @@ public class AdminMenu(
             builder
                 .Add(S["Security"], NavigationConstants.AdminMenuSecurityPosition, security => security
                     .AddClass("security").Id("security")
-                    .Add(S["End Impersonation"], S["End Impersonation"].PrefixPosition(), users => users
-                        .AddClass("endImpersonation").Id("endImpersonation")
-                        .Action(nameof(ImpersonationController.EndImpersonatation), typeof(ImpersonationController).ControllerName(), "OrchardCoreContrib.Users")
+                    .Add(S["Revert Impersonation"], S["Revert Impersonation"].PrefixPosition(), users => users
+                        .AddClass("revertImpersonation").Id("revertImpersonation")
+                        .Action(nameof(ImpersonationController.Revert), typeof(ImpersonationController).ControllerName(), "OrchardCoreContrib.Users")
                         .LocalNav()
                     )
                 );

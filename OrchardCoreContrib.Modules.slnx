@@ -50,5 +50,6 @@
     <Project Path="test/OrchardCoreContrib.Templating.Liquid.Tests/OrchardCoreContrib.Templating.Liquid.Tests.csproj" />
     <Project Path="test/OrchardCoreContrib.Templating.Razor.Tests/OrchardCoreContrib.Templating.Razor.Tests.csproj" />
     <Project Path="test/OrchardCoreContrib.UserGroups.Tests/OrchardCoreContrib.UserGroups.Tests.csproj" />
+    <Project Path="test/OrchardCoreContrib.Users.Tests/OrchardCoreContrib.Users.Tests.csproj" Id="f765b3df-ce17-4731-97c8-0c20fcaf6284" />
   </Folder>
 </Solution>
