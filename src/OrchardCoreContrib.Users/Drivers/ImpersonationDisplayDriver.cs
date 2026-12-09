@@ -5,6 +5,7 @@ using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.ViewModels;
+using OrchardCoreContrib.Users.Extensions;
 
 namespace OrchardCoreContrib.Users.Drivers;
 
@@ -23,6 +24,11 @@ public class ImpersonationDisplayDriver(
         }
 
         if(user.UserName == _httpContext.User.Identity.Name)
+        {
+            return null;
+        }
+
+        if (_httpContext.User.IsImpersonating())
         {
             return null;
         }
