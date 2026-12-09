@@ -37,6 +37,7 @@
 		<PackageReference Include="OrchardCore.ContentManagement.Abstractions" />
 		<PackageReference Include="OrchardCore.DisplayManagement" />
 		<PackageReference Include="OrchardCore.Users.Abstractions" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 	</ItemGroup>
 
 	<ItemGroup>

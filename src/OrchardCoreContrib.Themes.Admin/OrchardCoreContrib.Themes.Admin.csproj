@@ -16,6 +16,8 @@
 		<PackageReference Include="OrchardCore.Themes" />
 		<PackageReference Include="OrchardCore.Theme.Targets" />
 		<PackageReference Include="OrchardCore.Users" />
+		<PackageReference Include="MySqlConnector" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 	</ItemGroup>
 
 </Project>
