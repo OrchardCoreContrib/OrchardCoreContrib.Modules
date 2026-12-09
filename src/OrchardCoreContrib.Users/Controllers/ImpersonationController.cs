@@ -32,6 +32,7 @@ public class ImpersonationController(
         }
 
         var impersonatedUser = await userManager.FindByIdAsync(userId);
+
         if (impersonatedUser is null)
         {
             return NotFound();
@@ -68,16 +69,20 @@ public class ImpersonationController(
         }
 
         var impersonatorUserId = User.GetImpersonatorId();
+
         if(string.IsNullOrEmpty(impersonatorUserId))
         {
             await signInManager.SignOutAsync();
+
             return Unauthorized();
         }
 
         var impersonatorUser = await userManager.FindByIdAsync(impersonatorUserId);
+
         if (impersonatorUser is null)
         {
             await signInManager.SignOutAsync();
+
             return Unauthorized();
         }
 
@@ -93,14 +98,13 @@ public class ImpersonationController(
     private static void AddImpersonationClaims(ClaimsIdentity identity,string impersonatorUserId)
     {
         identity.AddClaim(new Claim(ClaimTypesExtended.ImpersonatorNameIdentifier, impersonatorUserId));
-
-        identity.AddClaim(new Claim( ClaimTypesExtended.IsImpersonating, bool.TrueString));           
+        identity.AddClaim(new Claim( ClaimTypesExtended.IsImpersonating, bool.TrueString));
     }
 
     private async Task SignInAsync(ClaimsPrincipal principal)
     {
         await signInManager.SignOutAsync();
 
-        await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme,principal);       
+        await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme, principal);
     }
 }
