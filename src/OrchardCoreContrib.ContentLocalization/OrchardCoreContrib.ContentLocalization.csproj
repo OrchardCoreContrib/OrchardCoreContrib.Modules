@@ -29,6 +29,8 @@
 		<PackageReference Include="OrchardCore.Contents.TagHelpers" />
 		<PackageReference Include="OrchardCore.ContentLocalization" />
 		<PackageReference Include="OrchardCore.Module.Targets" />
+		<PackageReference Include="MySqlConnector" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 	</ItemGroup>
 
 	<ItemGroup>

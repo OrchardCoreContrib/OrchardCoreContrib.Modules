@@ -35,6 +35,8 @@
 		<PackageReference Include="OrchardCore" />
 		<PackageReference Include="OrchardCore.ContentTypes" />
 		<PackageReference Include="OrchardCore.Data.Abstractions" />
+		<PackageReference Include="MySqlConnector" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 	</ItemGroup>
 
 	<ItemGroup>
