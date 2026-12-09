@@ -1,18 +1,14 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Routing;
+﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using OrchardCore.Admin;
+using OrchardCore.DisplayManagement.Descriptors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
-using OrchardCore.Mvc.Core.Utilities;
 using OrchardCore.Navigation;
 using OrchardCore.Users.Models;
 using OrchardCoreContrib.Avatars;
-using OrchardCoreContrib.Users.Controllers;
 using OrchardCoreContrib.Users.Drivers;
+using OrchardCoreContrib.Users.Services;
 
 namespace OrchardCoreContrib.Users;
 
@@ -22,17 +18,17 @@ namespace OrchardCoreContrib.Users;
 /// <remarks>
 /// Initializes a new instance of <see cref="ImpersonationStartup"/>.
 /// </remarks>
-/// <param name="adminOptions">The <see cref="IOptions{AdminOptions}>.</param>
 [Feature("OrchardCoreContrib.Users.Impersonation")]
-public class ImpersonationStartup(IOptions<AdminOptions> adminOptions) : StartupBase
+public class ImpersonationStartup : StartupBase
 {
-    private readonly AdminOptions _adminOptions = adminOptions.Value;
-
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton<IShapeTableProvider, NavigationShapeTableProvider>();
+
         services.AddScoped<INavigationProvider, AdminMenu>();
         services.AddScoped<IDisplayDriver<User>, ImpersonationDisplayDriver>();
+        services.AddScoped<IUserImpersonationService, UserImpersonationService>();
 
         services.Configure<SecurityStampValidatorOptions>(options =>
         {
@@ -50,21 +46,6 @@ public class ImpersonationStartup(IOptions<AdminOptions> adminOptions) : Startup
                 return Task.FromResult(0);
             };
         });
-    }
-
-    /// <inheritdoc/>
-    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
-    {
-        routes.MapAreaControllerRoute(
-            name: "UsersImpersonateUser",
-            areaName: "OrchardCoreContrib.Users",
-            pattern: _adminOptions.AdminUrlPrefix + "/Users/Impersonate",
-            defaults: new
-            {
-                controller = typeof(ImpersonationController).ControllerName(),
-                action = nameof(ImpersonationController.ImpersonateUser)
-            }
-        );
     }
 }
 

@@ -1,110 +1,51 @@
-﻿using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Users;
-using OrchardCoreContrib.Users.Extensions;
-using System.Security.Claims;
+using OrchardCoreContrib.Users.Services;
 
 namespace OrchardCoreContrib.Users.Controllers;
 
 [Authorize]
 [Feature("OrchardCoreContrib.Users.Impersonation")]
 public class ImpersonationController(
-    SignInManager<IUser> signInManager,
+    IUserImpersonationService impersonationService,
     UserManager<IUser> userManager,
-    IAuthorizationService authorizationService,
     IOptions<AdminOptions> adminOptions,
-    ILogger<ImpersonationController> logger) : Controller
+    INotifier notifier,
+    IHtmlLocalizer<ImpersonationController> H) : Controller
 {
     private readonly AdminOptions _adminOptions = adminOptions.Value;
 
-    public async Task<IActionResult> ImpersonateUser(string userId)
+    [HttpPost("impersonate/{userId}")]
+    public async Task<IActionResult> Impersonate(string userId)
     {
         if(string.IsNullOrEmpty(userId))
         {
             return BadRequest();
         }
 
+        await impersonationService.ImpersonateUserAsync(userId);
+
         var impersonatedUser = await userManager.FindByIdAsync(userId);
 
-        if (impersonatedUser is null)
-        {
-            return NotFound();
-        }
-
-        if (!await authorizationService.AuthorizeAsync(User, UsersPermissions.ManageImpersonationSettings))
-        {
-            return Forbid();
-        }
-
-        var currentUserId = userManager.GetUserId(User); 
-
-        if(currentUserId == userId || User.IsImpersonating())
-        {
-            return Forbid();
-        }
-
-        var impersonatedUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonatedUser);
-
-        AddImpersonationClaims(impersonatedUserPrincipal.Identity as ClaimsIdentity, currentUserId);
-
-        await SignInAsync(impersonatedUserPrincipal);
-
-        logger.LogInformation(1, "User '{0}' logged as '{1}'.", User.Identity.Name, impersonatedUser.UserName);
+        await notifier.InformationAsync(H["You are now impersonating the user '<b>{0}</b>'.", impersonatedUser.UserName]);
 
         return Redirect($"~/{_adminOptions.AdminUrlPrefix}");
     }
 
-    public async Task<IActionResult> EndImpersonatation()
+    [HttpPost("impersonate/revert")]
+    public async Task<IActionResult> Revert()
     {
-        if (!User.IsImpersonating())
-        {
-            return Forbid();
-        }
+        await impersonationService.RevertImpersonationAsync();
 
-        var impersonatorUserId = User.GetImpersonatorId();
-
-        if(string.IsNullOrEmpty(impersonatorUserId))
-        {
-            await signInManager.SignOutAsync();
-
-            return Unauthorized();
-        }
-
-        var impersonatorUser = await userManager.FindByIdAsync(impersonatorUserId);
-
-        if (impersonatorUser is null)
-        {
-            await signInManager.SignOutAsync();
-
-            return Unauthorized();
-        }
-
-        var impersonatorUserPrincipal = await signInManager.CreateUserPrincipalAsync(impersonatorUser);
-
-        await SignInAsync(impersonatorUserPrincipal);
-
-        logger.LogInformation(1, "Switched back to the '{0}' user.", impersonatorUser.UserName);
+        await notifier.InformationAsync(H["You have reverted back to your original user."]);
 
         return Redirect($"~/{_adminOptions.AdminUrlPrefix}");
-    }
-
-    private static void AddImpersonationClaims(ClaimsIdentity identity,string impersonatorUserId)
-    {
-        identity.AddClaim(new Claim(ClaimTypesExtended.ImpersonatorNameIdentifier, impersonatorUserId));
-        identity.AddClaim(new Claim( ClaimTypesExtended.IsImpersonating, bool.TrueString));
-    }
-
-    private async Task SignInAsync(ClaimsPrincipal principal)
-    {
-        await signInManager.SignOutAsync();
-
-        await HttpContext.SignInAsync(IdentityConstants.ApplicationScheme, principal);
     }
 }

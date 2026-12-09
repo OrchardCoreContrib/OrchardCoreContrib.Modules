@@ -3,4 +3,6 @@
 @model SummaryAdminUserViewModel
 @attribute [Feature("OrchardCoreContrib.Users.Impersonation")]
 
-<a asp-area="OrchardCoreContrib.Users" asp-controller="Impersonation" asp-action="ImpersonateUser" asp-route-userId="@Model.User.UserId" class="btn btn-success btn-sm ">@T["Impersonate"]</a>
+<form method="post">
+    <button type="submit" asp-area="OrchardCoreContrib.Users" asp-controller="Impersonation" asp-action="Impersonate" asp-route-userId="@Model.User.UserId" class="btn btn-success btn-sm ">@T["Impersonate"]</button>
+</form>
